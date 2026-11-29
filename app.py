@@ -62,11 +62,20 @@ with gr.Blocks(title="Travel Assistant") as demo:
         with gr.Column():
             gr.Markdown("### ✅ Travel To-Do Items")
             progress_md = gr.Markdown(format_progress_text([]))
-            with gr.Row():
-                todo_in = gr.Textbox(label="Add To-Do", placeholder="e.g., Confirm visa and hotel booking", scale=3)
-                add_todo_btn = gr.Button("Add", variant="secondary", scale=1)
-
+                
+            todo_in = gr.Textbox(label="Add To-Do", placeholder="e.g., Confirm visa and hotel booking")
+            add_todo_btn = gr.Button("Add", variant="secondary")
+            
+            todo_df = gr.Dataframe(
+                value=pd.DataFrame([], columns=["Completed", "To-Do"]),
+                headers=["Completed", "To-Do"],
+                datatype=["bool", "str"],
+                interactive=True,
+                wrap=True,
+            )
+            
             auto_todo_btn = gr.Button("Generate To-Do Preview", variant="primary")
+            todo_status = gr.Markdown()
             todo_preview = gr.Textbox(
                 label="To-Do Preview (Editable, One Item Per Line)",
                 placeholder="Click the 'Generate To-Do Preview' button above to generate to-dos here, which can then be edited or deleted as needed...",
@@ -78,14 +87,8 @@ with gr.Blocks(title="Travel Assistant") as demo:
                 clear_done_btn = gr.Button("Clear Completed", variant="secondary", scale=1)
                 clear_all_btn = gr.Button("Clear All To-Do Items", variant="secondary", scale=1)
 
-            todo_status = gr.Markdown()
-            todo_df = gr.Dataframe(
-                value=pd.DataFrame([], columns=["Completed", "To-Do"]),
-                headers=["Completed", "To-Do"],
-                datatype=["bool", "str"],
-                interactive=True,
-                wrap=True,
-            )
+
+
 
     add_seg_btn.click(
         add_trip_segment,
