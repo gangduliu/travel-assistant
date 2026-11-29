@@ -18,70 +18,70 @@ from trip_service import (
     segments_to_df,
 )
 
-with gr.Blocks(title="旅行助手") as demo:
+with gr.Blocks(title="Travel Assistant") as demo:
     trip_segments_state = gr.State([])
     todos_state = gr.State([])
 
-    gr.Markdown("## 旅行助手\n支持多段行程自动衔接出发地与开始日期，一键生成待办预览，确认后再追加到表格。")
+    gr.Markdown("## Travel Assistant\nSupports multi-segment trips with automatic connection of departure and start dates, one-click generation of to-do previews, and confirmation before adding to the table.")
 
     with gr.Row():
         with gr.Column():
-            gr.Markdown("### 🗺️ 旅行基本信息")
+            gr.Markdown("### 🗺️ Travel Information")
             with gr.Row():
-                origin_in = gr.Textbox(label="出发地", placeholder="例如：深圳")
-                dest_in = gr.Textbox(label="目的地", placeholder="例如：曼谷")
+                origin_in = gr.Textbox(label="Origin", placeholder="e.g., Shenzhen")
+                dest_in = gr.Textbox(label="Destination", placeholder="e.g., Bangkok")
             with gr.Row():
                 start_date_in = gr.DateTime(
-                    label="开始日期",
+                    label="Start Date",
                     include_time=False,
                     type="string",
                 )
                 end_date_in = gr.DateTime(
-                    label="结束日期",
+                    label="End Date",
                     include_time=False,
                     type="string",
                 )
-            add_seg_btn = gr.Button("＋ 加入行程段", variant="secondary")
+            add_seg_btn = gr.Button("Add Trip Segment", variant="secondary")
             seg_status = gr.Markdown()
             segments_summary = gr.Markdown(format_segments_summary([]))
             segments_df = gr.Dataframe(
                 value=segments_to_df([]),
-                headers=["段号", "出发地", "目的地", "开始日期", "结束日期", "天数"],
+                headers=["Segment ID", "Origin", "Destination", "Start Date", "End Date", "Duration"],
                 interactive=False,
                 wrap=True,
             )
             with gr.Row():
                 del_seg_in = gr.Textbox(
-                    label="删除段号",
-                    placeholder="输入段号，如 1",
+                    label="Delete Segment ID",
+                    placeholder="Enter segment ID, e.g., 1",
                     scale=2,
                 )
-                del_seg_btn = gr.Button("删除该段", variant="secondary", scale=1)
-                clear_seg_btn = gr.Button("清空行程段", variant="secondary", scale=1)
+                del_seg_btn = gr.Button("Delete This Segment", variant="secondary", scale=1)
+                clear_seg_btn = gr.Button("Clear Trip Segments", variant="secondary", scale=1)
 
         with gr.Column():
-            gr.Markdown("### ✅ 旅途待办事项")
+            gr.Markdown("### ✅ Travel To-Do Items")
             progress_md = gr.Markdown(format_progress_text([]))
             with gr.Row():
-                todo_in = gr.Textbox(label="新增待办", placeholder="例如：确认签证与酒店预订", scale=3)
-                add_todo_btn = gr.Button("＋ 添加", variant="secondary", scale=1)
+                todo_in = gr.Textbox(label="Add To-Do", placeholder="e.g., Confirm visa and hotel booking", scale=3)
+                add_todo_btn = gr.Button("Add", variant="secondary", scale=1)
 
-            auto_todo_btn = gr.Button("✨ 自动生成待办预览", variant="primary")
+            auto_todo_btn = gr.Button("Generate To-Do Preview", variant="primary")
             todo_preview = gr.Textbox(
-                label="待办生成预览（可编辑，每行一条）",
-                placeholder="点击上方“自动生成待办预览”后，生成的待办会显示在这里，可修改或删除不需要的行...",
+                label="To-Do Preview (Editable, One Item Per Line)",
+                placeholder="Click the 'Generate To-Do Preview' button above to generate to-dos here, which can then be edited or deleted as needed...",
                 lines=5,
                 interactive=True,
             )
             with gr.Row():
-                confirm_todo_btn = gr.Button("确认追加到表格", variant="primary", scale=2)
-                clear_done_btn = gr.Button("清理已完成", variant="secondary", scale=1)
-                clear_all_btn = gr.Button("清空全部待办", variant="secondary", scale=1)
+                confirm_todo_btn = gr.Button("Confirm Add to Table", variant="primary", scale=2)
+                clear_done_btn = gr.Button("Clear Completed", variant="secondary", scale=1)
+                clear_all_btn = gr.Button("Clear All To-Do Items", variant="secondary", scale=1)
 
             todo_status = gr.Markdown()
             todo_df = gr.Dataframe(
-                value=pd.DataFrame([], columns=["完成", "待办"]),
-                headers=["完成", "待办"],
+                value=pd.DataFrame([], columns=["Completed", "To-Do"]),
+                headers=["Completed", "To-Do"],
                 datatype=["bool", "str"],
                 interactive=True,
                 wrap=True,

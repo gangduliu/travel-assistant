@@ -7,14 +7,14 @@ def format_progress_text(todos: list) -> str:
     total = len(todos)
     done = sum(1 for row in todos if len(row) > 0 and bool(row[0]))
     pct = int((done / total) * 100) if total > 0 else 0
-    return f"**完成进度**：{done} / {total}（{pct}%）"
+    return f"**Completion Progress**：{done} / {total}（{pct}%）"
 
 
 def add_todo(task, todos):
     todos = list(todos or [])
     if task and task.strip():
         todos.append([False, task.strip()])
-    return todos, pd.DataFrame(todos, columns=["完成", "待办"]), "", format_progress_text(todos)
+    return todos, pd.DataFrame(todos, columns=["Completed", "To-Do"]), "", format_progress_text(todos)
 
 
 def sync_todos_from_df(df_value, todos):

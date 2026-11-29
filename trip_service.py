@@ -33,22 +33,22 @@ def segments_to_df(segments: list[dict]) -> pd.DataFrame:
     rows = []
     for idx, seg in enumerate(segments or [], start=1):
         rows.append([
-            f"第 {idx} 段",
+            f"{idx}",
             seg.get("origin", ""),
             seg.get("destination", ""),
             seg.get("start_date") or "-",
             seg.get("end_date") or "-",
-            f"{seg['days']} 天" if seg.get("days") else "待定",
+            f"{seg['days']} days" if seg.get("days") else "TBD",
         ])
     return pd.DataFrame(
         rows,
-        columns=["段号", "出发地", "目的地", "开始日期", "结束日期", "天数"],
+        columns=["Segment ID", "Origin", "Destination", "Start Date", "End Date", "Duration"],
     )
 
 
 def format_segments_summary(segments: list[dict]) -> str:
     if not segments:
-        return "📍 尚未添加行程段，请在上方录入出发地、目的地与起止日期后点击“＋ 加入行程段”。"
+        return "No trip segments added yet. Please enter the origin, destination, and travel dates above, then click “Add Trip Segment”."
 
     route_parts = []
     total_days = 0
