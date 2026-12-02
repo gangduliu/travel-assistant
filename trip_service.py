@@ -42,7 +42,7 @@ def segments_to_df(segments: list[dict]) -> pd.DataFrame:
         ])
     return pd.DataFrame(
         rows,
-        columns=["Segment ID", "Origin", "Destination", "Start Date", "End Date", "Duration"],
+        columns=["ID", "Origin", "Destination", "Start Date", "End Date", "Duration"],
     )
 
 
@@ -120,7 +120,7 @@ def add_trip_segment(origin, destination, start_date, end_date, segments):
     )
 
 
-def delete_trip_segment(seg_index_str, segments):
+def delete_trip_segment(segments):
     segments = [dict(s) for s in (segments or [])]
     next_o, next_s = next_segment_defaults(segments)
     if not segments:
@@ -133,29 +133,7 @@ def delete_trip_segment(seg_index_str, segments):
             "ℹ️ 当前没有可删除的行程段。",
         )
 
-    match = re.search(r"\d+", str(seg_index_str or ""))
-    if not match:
-        return (
-            segments,
-            segments_to_df(segments),
-            format_segments_summary(segments),
-            next_o,
-            next_s,
-            "⚠️ 请输入要删除的段号（例如：1）。",
-        )
-
-    idx = int(match.group()) - 1
-    if idx < 0 or idx >= len(segments):
-        return (
-            segments,
-            segments_to_df(segments),
-            format_segments_summary(segments),
-            next_o,
-            next_s,
-            f"⚠️ 段号超出范围，当前共有 {len(segments)} 段行程。",
-        )
-
-    removed = segments.pop(idx)
+    removed = segments.pop()
     updated_next_o, updated_next_s = next_segment_defaults(segments)
     return (
         segments,
@@ -163,7 +141,7 @@ def delete_trip_segment(seg_index_str, segments):
         format_segments_summary(segments),
         updated_next_o,
         updated_next_s,
-        f"🗑️ 已删除第 {idx + 1} 段行程（{removed['origin']} → {removed['destination']}）。",
+        f"🗑️ 已删除第 {len(segments)} 段行程（{removed['origin']} → {removed['destination']}）。",
     )
 
 

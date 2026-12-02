@@ -24,41 +24,35 @@ with gr.Blocks(title="Travel Assistant") as demo:
 
     gr.Markdown("## Travel Assistant\nSupports multi-segment trips with automatic connection of departure and start dates, one-click generation of to-do previews, and confirmation before adding to the table.")
 
+    gr.Markdown("### 🗺️ Travel Information")
     with gr.Row():
-        with gr.Column():
-            gr.Markdown("### 🗺️ Travel Information")
-            with gr.Row():
-                origin_in = gr.Textbox(label="Origin", placeholder="e.g., Shenzhen")
-                dest_in = gr.Textbox(label="Destination", placeholder="e.g., Bangkok")
-            with gr.Row():
-                start_date_in = gr.DateTime(
-                    label="Start Date",
-                    include_time=False,
-                    type="string",
-                )
-                end_date_in = gr.DateTime(
-                    label="End Date",
-                    include_time=False,
-                    type="string",
-                )
-            add_seg_btn = gr.Button("Add Trip Segment", variant="secondary")
-            seg_status = gr.Markdown()
-            segments_summary = gr.Markdown(format_segments_summary([]))
-            segments_df = gr.Dataframe(
-                value=segments_to_df([]),
-                headers=["Segment ID", "Origin", "Destination", "Start Date", "End Date", "Duration"],
-                interactive=False,
-                wrap=True,
-            )
-            with gr.Row():
-                del_seg_in = gr.Textbox(
-                    label="Delete Segment ID",
-                    placeholder="Enter segment ID, e.g., 1",
-                    scale=2,
-                )
-                del_seg_btn = gr.Button("Delete This Segment", variant="secondary", scale=1)
-                clear_seg_btn = gr.Button("Clear Trip Segments", variant="secondary", scale=1)
-
+        origin_in = gr.Textbox(label="Origin", placeholder="e.g., Shenzhen")
+        dest_in = gr.Textbox(label="Destination", placeholder="e.g., Bangkok")
+    with gr.Row():
+        start_date_in = gr.DateTime(
+            label="Start Date",
+            include_time=False,
+            type="string",
+        )
+        end_date_in = gr.DateTime(
+            label="End Date",
+            include_time=False,
+            type="string",
+        )
+    with gr.Row():
+        add_seg_btn = gr.Button("Add Trip", variant="primary")
+        del_seg_btn = gr.Button("Delete Last Trip", variant="secondary")
+        clear_seg_btn = gr.Button("Clear Trip", variant="secondary")
+    seg_status = gr.Markdown()
+    segments_summary = gr.Markdown(format_segments_summary([]))
+    segments_df = gr.Dataframe(
+        value=segments_to_df([]),
+        headers=["ID", "Origin", "Destination", "Start Date", "End Date", "Duration"],
+        interactive=True,
+        wrap=True
+    )
+        
+    with gr.Row():
         with gr.Column():
             gr.Markdown("### ✅ Travel To-Do Items")
             progress_md = gr.Markdown(format_progress_text([]))
@@ -106,7 +100,7 @@ with gr.Blocks(title="Travel Assistant") as demo:
     )
     del_seg_btn.click(
         delete_trip_segment,
-        [del_seg_in, trip_segments_state],
+        [trip_segments_state],
         [trip_segments_state, segments_df, segments_summary, origin_in, start_date_in, seg_status],
     )
     clear_seg_btn.click(
