@@ -29,13 +29,8 @@ with gr.Blocks(title="Travel Assistant") as demo:
         origin_in = gr.Textbox(label="Origin", placeholder="e.g., Shenzhen")
         dest_in = gr.Textbox(label="Destination", placeholder="e.g., Bangkok")
     with gr.Row():
-        start_date_in = gr.DateTime(
-            label="Start Date",
-            include_time=False,
-            type="string",
-        )
-        end_date_in = gr.DateTime(
-            label="End Date",
+        date_in = gr.DateTime(
+            label="Date",
             include_time=False,
             type="string",
         )
@@ -47,7 +42,7 @@ with gr.Blocks(title="Travel Assistant") as demo:
     segments_summary = gr.Markdown(format_segments_summary([]))
     segments_df = gr.Dataframe(
         value=segments_to_df([]),
-        headers=["ID", "Origin", "Destination", "Start Date", "End Date", "Duration"],
+        headers=["ID", "Origin", "Destination", "Date"],
         interactive=True,
         wrap=True
     )
@@ -82,31 +77,28 @@ with gr.Blocks(title="Travel Assistant") as demo:
                 clear_all_btn = gr.Button("Clear All To-Do Items", variant="secondary", scale=1)
 
 
-
-
     add_seg_btn.click(
         add_trip_segment,
-        [origin_in, dest_in, start_date_in, end_date_in, trip_segments_state],
+        [origin_in, dest_in, date_in, trip_segments_state],
         [
             trip_segments_state,
             segments_df,
             segments_summary,
             origin_in,
             dest_in,
-            start_date_in,
-            end_date_in,
+            date_in,
             seg_status,
         ],
     )
     del_seg_btn.click(
         delete_trip_segment,
         [trip_segments_state],
-        [trip_segments_state, segments_df, segments_summary, origin_in, start_date_in, seg_status],
+        [trip_segments_state, segments_df, segments_summary, origin_in, date_in, seg_status],
     )
     clear_seg_btn.click(
         clear_trip_segments,
         [trip_segments_state],
-        [trip_segments_state, segments_df, segments_summary, origin_in, start_date_in, seg_status],
+        [trip_segments_state, segments_df, segments_summary, origin_in, date_in, seg_status],
     )
 
     add_todo_btn.click(

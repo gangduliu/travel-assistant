@@ -1,5 +1,4 @@
 from datetime import datetime
-import re
 import pandas as pd
 
 
@@ -15,20 +14,6 @@ def parse_date(val):
     return None
 
 
-def next_segment_defaults(segments: list[dict]) -> tuple[str, str | None]:
-    """根据最后一段行程，返回下一段的默认出发地与默认开始日期。"""
-    if not segments:
-        return "", None
-    last = segments[-1]
-    next_origin = ""
-    raw_dest = (last.get("destination") or "").strip()
-    if raw_dest and raw_dest != "未填目的地":
-        next_origin = raw_dest
-
-    next_start = last.get("end_date") or last.get("start_date") or None
-    return next_origin, next_start
-
-
 def segments_to_df(segments: list[dict]) -> pd.DataFrame:
     rows = []
     for idx, seg in enumerate(segments or [], start=1):
@@ -36,13 +21,11 @@ def segments_to_df(segments: list[dict]) -> pd.DataFrame:
             f"{idx}",
             seg.get("origin", ""),
             seg.get("destination", ""),
-            seg.get("start_date") or "-",
-            seg.get("end_date") or "-",
-            f"{seg['days']} days" if seg.get("days") else "TBD",
+            seg.get("date") or "-",
         ])
     return pd.DataFrame(
         rows,
-        columns=["ID", "Origin", "Destination", "Start Date", "End Date", "Duration"],
+        columns=["ID", "Origin", "Destination", "Date"],
     )
 
 
@@ -51,27 +34,21 @@ def format_segments_summary(segments: list[dict]) -> str:
         return "No trip segments added yet. Please enter the origin, destination, and travel dates above, then click “Add Trip Segment”."
 
     route_parts = []
-    total_days = 0
-    has_days = False
     for seg in segments:
         o = seg.get("origin") or "未填"
         d = seg.get("destination") or "未填"
         route_parts.append(f"{o}→{d}")
-        if isinstance(seg.get("days"), int):
-            total_days += seg["days"]
-            has_days = True
 
     route_str = " ｜ ".join(route_parts)
-    days_str = f"累计 **{total_days}** 天" if has_days else "天数待定"
-    return f"🗺️ 共 **{len(segments)}** 段行程（{days_str}）：**{route_str}**"
+
+    return f"🗺️ 共 **{len(segments)}** 段行程：**{route_str}**"
 
 
-def add_trip_segment(origin, destination, start_date, end_date, segments):
+def add_trip_segment(origin, destination, date, segments):
     segments = [dict(s) for s in (segments or [])]
     o = (origin or "").strip()
     d = (destination or "").strip()
-    s_dt = parse_date(start_date)
-    e_dt = parse_date(end_date)
+    dt = parse_date(date)
 
     if not o and not d:
         return (
@@ -80,41 +57,23 @@ def add_trip_segment(origin, destination, start_date, end_date, segments):
             format_segments_summary(segments),
             origin,
             destination,
-            start_date,
-            end_date,
+            date,
             "⚠️ 请至少填写出发地或目的地。",
         )
 
-    if s_dt and e_dt and e_dt <= s_dt:
-        return (
-            segments,
-            segments_to_df(segments),
-            format_segments_summary(segments),
-            origin,
-            destination,
-            start_date,
-            end_date,
-            f"⚠️ 结束日期（{e_dt}）必须晚于开始日期（{s_dt}），请重新选择。",
-        )
-
-    days = (e_dt - s_dt).days if (s_dt and e_dt) else None
     new_seg = {
         "origin": o or "未填出发地",
         "destination": d or "未填目的地",
-        "start_date": s_dt.isoformat() if s_dt else "",
-        "end_date": e_dt.isoformat() if e_dt else "",
-        "days": days,
+        "date": dt.isoformat() if dt else "",
     }
     segments.append(new_seg)
 
-    updated_next_o, updated_next_s = next_segment_defaults(segments)
     return (
         segments,
         segments_to_df(segments),
         format_segments_summary(segments),
-        updated_next_o,
+        destination,
         "",
-        updated_next_s,
         None,
         f"✅ 已加入第 {len(segments)} 段行程：{new_seg['origin']} → {new_seg['destination']}。",
     )
@@ -122,25 +81,19 @@ def add_trip_segment(origin, destination, start_date, end_date, segments):
 
 def delete_trip_segment(segments):
     segments = [dict(s) for s in (segments or [])]
-    next_o, next_s = next_segment_defaults(segments)
     if not segments:
         return (
             segments,
             segments_to_df(segments),
             format_segments_summary(segments),
-            next_o,
-            next_s,
             "ℹ️ 当前没有可删除的行程段。",
         )
 
     removed = segments.pop()
-    updated_next_o, updated_next_s = next_segment_defaults(segments)
     return (
         segments,
         segments_to_df(segments),
         format_segments_summary(segments),
-        updated_next_o,
-        updated_next_s,
         f"🗑️ 已删除第 {len(segments)} 段行程（{removed['origin']} → {removed['destination']}）。",
     )
 
