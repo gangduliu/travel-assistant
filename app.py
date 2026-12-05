@@ -42,7 +42,7 @@ with gr.Blocks(title="Travel Assistant") as demo:
     segments_summary = gr.Markdown(format_segments_summary([]))
     segments_df = gr.Dataframe(
         value=segments_to_df([]),
-        headers=["ID", "Origin", "Destination", "Date"],
+        headers=["Origin", "Destination", "Date"],
         interactive=True,
         wrap=True
     )
@@ -93,12 +93,12 @@ with gr.Blocks(title="Travel Assistant") as demo:
     del_seg_btn.click(
         delete_trip_segment,
         [trip_segments_state],
-        [trip_segments_state, segments_df, segments_summary, origin_in, date_in, seg_status],
+        [trip_segments_state, segments_df, segments_summary, seg_status],
     )
     clear_seg_btn.click(
         clear_trip_segments,
         [trip_segments_state],
-        [trip_segments_state, segments_df, segments_summary, origin_in, date_in, seg_status],
+        [trip_segments_state, segments_df, segments_summary, seg_status],
     )
 
     add_todo_btn.click(

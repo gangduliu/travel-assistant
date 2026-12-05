@@ -18,14 +18,13 @@ def segments_to_df(segments: list[dict]) -> pd.DataFrame:
     rows = []
     for idx, seg in enumerate(segments or [], start=1):
         rows.append([
-            f"{idx}",
             seg.get("origin", ""),
             seg.get("destination", ""),
             seg.get("date") or "-",
         ])
     return pd.DataFrame(
         rows,
-        columns=["ID", "Origin", "Destination", "Date"],
+        columns=["Origin", "Destination", "Date"],
     )
 
 
@@ -57,7 +56,7 @@ def add_trip_segment(origin, destination, date, segments):
             format_segments_summary(segments),
             origin,
             destination,
-            date,
+            None,
             "⚠️ 请至少填写出发地或目的地。",
         )
 
@@ -101,4 +100,4 @@ def delete_trip_segment(segments):
 def clear_trip_segments(segments):
     count = len(segments or [])
     msg = f"🧹 已清空全部 {count} 段行程。" if count else "ℹ️ 当前行程段已为空。"
-    return [], segments_to_df([]), format_segments_summary([]), "", None, msg
+    return [], segments_to_df([]), format_segments_summary([]), msg
