@@ -139,6 +139,21 @@ def add_trip_segment(destination, start_date, end_date, segments):
     )
 
 
+def format_segments_list(segments: list[dict] | None) -> str:
+    segs = segments or []
+    if not segs:
+        return "_No trip segments added yet._"
+
+    lines = []
+    for idx, seg in enumerate(segs, start=1):
+        dest = str(seg.get("destination") or "-").strip()
+        start_d = str(seg.get("start_date") or "-").strip()
+        end_d = str(seg.get("end_date") or "-").strip()
+        days = seg.get("days", "-")
+        lines.append(f"{idx}. **{dest}** · {start_d} → {end_d} ({days}d)")
+    return "\n".join(lines)
+
+
 def delete_trip_segment(segments):
     segments = [dict(s) for s in (segments or [])]
     if not segments:

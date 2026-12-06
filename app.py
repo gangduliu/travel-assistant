@@ -26,8 +26,8 @@ from trip_service import (
     add_trip_segment,
     clear_trip_segments,
     delete_trip_segment,
+    format_segments_list,
     format_segments_summary,
-    segments_to_df,
 )
 
 with gr.Blocks(title="Travel Assistant") as demo:
@@ -63,12 +63,7 @@ with gr.Blocks(title="Travel Assistant") as demo:
 
             seg_status = gr.Markdown()
             segments_summary = gr.Markdown(format_segments_summary([]))
-            segments_df = gr.Dataframe(
-                value=segments_to_df([]),
-                headers=["#", "Destination", "Dates", "Days"],
-                interactive=False,
-                wrap=True,
-            )
+            segments_list_md = gr.Markdown(format_segments_list([]))
 
         with gr.Column(scale=2):
             gr.Markdown("### 🗓️ Custom Trip Plan")
@@ -88,7 +83,7 @@ with gr.Blocks(title="Travel Assistant") as demo:
             plan_status = gr.Markdown()
             plan_preview = gr.Textbox(
                 label="Editable Preview (Day | Date | Destination | Time Slot | Activity & Notes)",
-                placeholder="Generate a preview first, edit lines if needed, then apply to the table below.",
+                placeholder="Generate a preview first, edit lines if needed, then apply to the full-width table below.",
                 lines=4,
                 interactive=True,
             )
@@ -96,13 +91,13 @@ with gr.Blocks(title="Travel Assistant") as demo:
                 apply_plan_btn = gr.Button("Apply to Table", variant="primary", scale=2)
                 clear_plan_btn = gr.Button("Clear Plan", variant="secondary", scale=1)
 
-            plan_summary = gr.Markdown(format_plan_summary([]))
-            plan_df = gr.Dataframe(
-                value=plan_to_df([]),
-                headers=["Day", "Date", "Destination", "Time Slot", "Activity & Notes"],
-                interactive=False,
-                wrap=True,
-            )
+    plan_summary = gr.Markdown(format_plan_summary([]))
+    plan_df = gr.Dataframe(
+        value=plan_to_df([]),
+        headers=["Day", "Date", "Destination", "Time Slot", "Activity & Notes"],
+        interactive=False,
+        wrap=True,
+    )
 
     gr.Markdown("---")
 
@@ -138,12 +133,26 @@ with gr.Blocks(title="Travel Assistant") as demo:
         clear_done_btn = gr.Button("Clear Completed", variant="secondary", scale=1)
         clear_all_btn = gr.Button("Clear All", variant="secondary", scale=1)
 
+    def _handle_add_seg(dest, start_d, end_d, segs):
+        new_segs, _, summary, d_out, s_out, e_out, status = add_trip_segment(
+            dest, start_d, end_d, segs
+        )
+        return new_segs, format_segments_list(new_segs), summary, d_out, s_out, e_out, status
+
+    def _handle_del_seg(segs):
+        new_segs, _, summary, status = delete_trip_segment(segs)
+        return new_segs, format_segments_list(new_segs), summary, status
+
+    def _handle_clear_seg(segs):
+        new_segs, _, summary, status = clear_trip_segments(segs)
+        return new_segs, format_segments_list(new_segs), summary, status
+
     add_seg_btn.click(
-        add_trip_segment,
+        _handle_add_seg,
         [dest_in, start_date_in, end_date_in, trip_segments_state],
         [
             trip_segments_state,
-            segments_df,
+            segments_list_md,
             segments_summary,
             dest_in,
             start_date_in,
@@ -152,14 +161,14 @@ with gr.Blocks(title="Travel Assistant") as demo:
         ],
     )
     del_seg_btn.click(
-        delete_trip_segment,
+        _handle_del_seg,
         [trip_segments_state],
-        [trip_segments_state, segments_df, segments_summary, seg_status],
+        [trip_segments_state, segments_list_md, segments_summary, seg_status],
     )
     clear_seg_btn.click(
-        clear_trip_segments,
+        _handle_clear_seg,
         [trip_segments_state],
-        [trip_segments_state, segments_df, segments_summary, seg_status],
+        [trip_segments_state, segments_list_md, segments_summary, seg_status],
     )
 
     gen_plan_btn.click(
