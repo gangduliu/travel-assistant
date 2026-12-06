@@ -1,6 +1,12 @@
 import gradio as gr
 import pandas as pd
-from ai_service import preview_plan_from_trip, preview_todos_from_trip
+from ai_service import (
+    GRANULARITY_BALANCED,
+    GRANULARITY_DETAILED,
+    GRANULARITY_OVERVIEW,
+    preview_plan_from_trip,
+    preview_todos_from_trip,
+)
 from config import PORT
 from plan_service import (
     clear_plan,
@@ -67,6 +73,15 @@ with gr.Blocks(title="Travel Assistant") as demo:
 
     gr.Markdown("### 🗓️ Custom Trip Plan")
     plan_summary = gr.Markdown(format_plan_summary([]))
+    granularity_in = gr.Radio(
+        label="Plan Detail Level",
+        choices=[
+            ("Detailed (3 slots: Morning / Afternoon / Evening)", GRANULARITY_DETAILED),
+            ("Balanced (2 slots: Daytime / Night)", GRANULARITY_BALANCED),
+            ("Overview (1 slot: All Day)", GRANULARITY_OVERVIEW),
+        ],
+        value=GRANULARITY_DETAILED,
+    )
     gen_plan_btn = gr.Button("Generate Trip Plan Preview", variant="primary")
     plan_status = gr.Markdown()
     plan_preview = gr.Textbox(
@@ -141,7 +156,7 @@ with gr.Blocks(title="Travel Assistant") as demo:
 
     gen_plan_btn.click(
         preview_plan_from_trip,
-        [trip_segments_state, plan_preview],
+        [trip_segments_state, granularity_in, plan_preview],
         [plan_preview, plan_status],
     )
     apply_plan_btn.click(

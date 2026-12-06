@@ -2,6 +2,10 @@ import json
 import re
 from config import MODEL_ID, client
 
+GRANULARITY_DETAILED = "detailed"  # 3 slots: Morning / Afternoon / Evening
+GRANULARITY_BALANCED = "balanced"  # 2 slots: Daytime / Night
+GRANULARITY_OVERVIEW = "overview"  # 1 slot: All Day
+
 
 def extract_todo_list(raw_text: str) -> list[str]:
     text = (raw_text or "").strip()
@@ -101,7 +105,89 @@ def has_chinese_destination(segments: list[dict]) -> bool:
     return False
 
 
-def preview_plan_from_trip(segments, current_preview):
+def get_granularity_config(granularity: str | None, use_chinese: bool) -> tuple[str, list[str], str]:
+    gran = (granularity or GRANULARITY_DETAILED).strip()
+    if gran == GRANULARITY_BALANCED:
+        if use_chinese:
+            slots = ["白天", "夜晚"]
+            rule = (
+                "Balanced mode: organize each day into 2 time slots (`白天` and `夜晚`) with moderate pacing. "
+                "Use only `白天` or `夜晚` for `time_slot`."
+            )
+        else:
+            slots = ["Daytime", "Night"]
+            rule = (
+                "Balanced mode: organize each day into 2 time slots (`Daytime` and `Night`) with moderate pacing. "
+                "Use only `Daytime` or `Night` for `time_slot`."
+            )
+        return rule, slots, slots[0]
+
+    if gran == GRANULARITY_OVERVIEW:
+        if use_chinese:
+            slots = ["全天"]
+            rule = (
+                "Overview mode: keep each day high-level as a single core theme/route summary with `time_slot` set to `全天`."
+            )
+        else:
+            slots = ["All Day"]
+            rule = (
+                "Overview mode: keep each day high-level as a single core theme/route summary with `time_slot` set to `All Day`."
+            )
+        return rule, slots, slots[0]
+
+    # Default: Detailed (3 slots per day)
+    if use_chinese:
+        slots = ["上午", "下午", "晚上"]
+        rule = (
+            "Detailed mode: break down each day into 3 specific time slots (`上午`, `下午`, and `晚上`). "
+            "Use only `上午`, `下午`, or `晚上` for `time_slot`."
+        )
+    else:
+        slots = ["Morning", "Afternoon", "Evening"]
+        rule = (
+            "Detailed mode: break down each day into 3 specific time slots (`Morning`, `Afternoon`, and `Evening`). "
+            "Use only `Morning`, `Afternoon`, or `Evening` for `time_slot`."
+        )
+    return rule, slots, slots[0]
+
+
+def normalize_time_slot(raw_slot: str, allowed_slots: list[str], default_slot: str, use_chinese: bool) -> str:
+    slot = (raw_slot or "").strip()
+    if slot in allowed_slots:
+        return slot
+
+    lower = slot.lower()
+    if use_chinese:
+        if any(k in slot for k in ("早", "上午")):
+            candidate = "上午"
+        elif any(k in slot for k in ("午", "下午")):
+            candidate = "下午"
+        elif any(k in slot for k in ("晚", "夜", "傍晚")):
+            candidate = "晚上" if "晚上" in allowed_slots else "夜晚"
+        elif "白天" in slot:
+            candidate = "白天"
+        elif "全天" in slot:
+            candidate = "全天"
+        else:
+            candidate = default_slot
+    else:
+        if "morning" in lower:
+            candidate = "Morning"
+        elif "afternoon" in lower:
+            candidate = "Afternoon"
+        elif any(k in lower for k in ("evening", "night", "dusk")):
+            candidate = "Evening" if "Evening" in allowed_slots else "Night"
+        elif "day" in lower and "all" not in lower:
+            candidate = "Daytime"
+        elif "all" in lower:
+            candidate = "All Day"
+        else:
+            candidate = default_slot
+
+    return candidate if candidate in allowed_slots else default_slot
+
+
+def preview_plan_from_trip(segments, granularity, current_preview):
     segs = segments or []
     if not segs:
         return (
@@ -110,27 +196,26 @@ def preview_plan_from_trip(segments, current_preview):
         )
 
     use_chinese = has_chinese_destination(segs)
-    language_instruction = (
-        "All text values in JSON (`day`, `destination`, `time_slot`, `activity`) MUST be written in Simplified Chinese."
-        if use_chinese
-        else "All text values in JSON (`day`, `destination`, `time_slot`, `activity`) MUST be written in English."
-    )
+    granularity_rule, allowed_slots, default_slot = get_granularity_config(granularity, use_chinese)
+    lang_label = "Simplified Chinese" if use_chinese else "English"
 
     system_prompt = (
         "You are a practical Trip Planning Assistant. "
         "Given multi-segment trip data (destination, start_date, end_date, days), "
         "create a realistic, well-paced day-by-day trip plan covering each segment's dates and duration. "
         "Include attractions, dining, transit/pacing notes, and concise practical tips. "
-        f"{language_instruction} "
+        f"All text values in JSON (`day`, `destination`, `time_slot`, `activity`) MUST be written in {lang_label}. "
+        f"{granularity_rule} Allowed `time_slot` values: {allowed_slots}. "
         "Output valid JSON only in this exact format:\n"
         '{"items": [{"day": "Day 1", "date": "YYYY-MM-DD", "destination": "City", '
-        '"time_slot": "Morning", "activity": "Place/activity and brief tip"}]}\n'
+        f'"time_slot": "{default_slot}", "activity": "Place/activity and brief tip"\n'
         "Keep each activity concise and actionable."
     )
 
     user_prompt = (
         f"Trip segments: {segs}\n"
-        "Generate a day-by-day trip plan across all segments. "
+        f"Detail level: {granularity or GRANULARITY_DETAILED}\n"
+        "Generate a day-by-day trip plan across all segments following the detail level rule. "
         "Use exact dates within each segment when start_date and end_date are provided."
     )
 
@@ -157,7 +242,8 @@ def preview_plan_from_trip(segments, current_preview):
         day = str(item.get("day") or f"Day {idx}").strip()
         date = str(item.get("date") or "-").strip()
         dest = str(item.get("destination") or "-").strip()
-        slot = str(item.get("time_slot") or "Anytime").strip()
+        raw_slot = str(item.get("time_slot") or default_slot).strip()
+        slot = normalize_time_slot(raw_slot, allowed_slots, default_slot, use_chinese)
         act = str(item.get("activity") or "").strip()
         if act:
             lines.append(f"{day} | {date} | {dest} | {slot} | {act}")
