@@ -77,3 +77,95 @@ def preview_todos_from_trip(segments, todos, current_preview):
         preview_text,
         f"📝 Generated **{len(filtered)}** to-do item(s) in preview. Edit or trim below, then click **Confirm Add to Table**.",
     )
+
+
+def extract_plan_items(raw_text: str) -> list[dict]:
+    text = (raw_text or "").strip()
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE).strip()
+
+    try:
+        data = json.loads(text)
+        raw_list = data.get("items", data) if isinstance(data, dict) else data
+        if isinstance(raw_list, list):
+            return [x for x in raw_list if isinstance(x, dict)]
+    except Exception:
+        pass
+    return []
+
+
+def has_chinese_destination(segments: list[dict]) -> bool:
+    for seg in segments or []:
+        dest = str(seg.get("destination") or "")
+        if re.search(r"[\u4e00-\u9fff]", dest):
+            return True
+    return False
+
+
+def preview_plan_from_trip(segments, current_preview):
+    segs = segments or []
+    if not segs:
+        return (
+            current_preview or "",
+            "⚠️ Please add at least one trip segment in Travel Information first.",
+        )
+
+    use_chinese = has_chinese_destination(segs)
+    language_instruction = (
+        "All text values in JSON (`day`, `destination`, `time_slot`, `activity`) MUST be written in Simplified Chinese."
+        if use_chinese
+        else "All text values in JSON (`day`, `destination`, `time_slot`, `activity`) MUST be written in English."
+    )
+
+    system_prompt = (
+        "You are a practical Trip Planning Assistant. "
+        "Given multi-segment trip data (destination, start_date, end_date, days), "
+        "create a realistic, well-paced day-by-day trip plan covering each segment's dates and duration. "
+        "Include attractions, dining, transit/pacing notes, and concise practical tips. "
+        f"{language_instruction} "
+        "Output valid JSON only in this exact format:\n"
+        '{"items": [{"day": "Day 1", "date": "YYYY-MM-DD", "destination": "City", '
+        '"time_slot": "Morning", "activity": "Place/activity and brief tip"}]}\n'
+        "Keep each activity concise and actionable."
+    )
+
+    user_prompt = (
+        f"Trip segments: {segs}\n"
+        "Generate a day-by-day trip plan across all segments. "
+        "Use exact dates within each segment when start_date and end_date are provided."
+    )
+
+    try:
+        res = client.chat.completions.create(
+            model=MODEL_ID,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            response_format={"type": "json_object"},
+            max_tokens=2048,
+            temperature=0.4,
+        )
+        items = extract_plan_items(res.choices[0].message.content)  # type: ignore
+    except Exception as e:
+        return current_preview or "", f"⚠️ Failed to generate trip plan preview: {e}"
+
+    if not items:
+        return current_preview or "", "⚠️ Could not parse trip plan items from model output. Please try again."
+
+    lines = []
+    for idx, item in enumerate(items, start=1):
+        day = str(item.get("day") or f"Day {idx}").strip()
+        date = str(item.get("date") or "-").strip()
+        dest = str(item.get("destination") or "-").strip()
+        slot = str(item.get("time_slot") or "Anytime").strip()
+        act = str(item.get("activity") or "").strip()
+        if act:
+            lines.append(f"{day} | {date} | {dest} | {slot} | {act}")
+
+    if not lines:
+        return current_preview or "", "⚠️ Model returned empty activities. Please try again."
+
+    return (
+        "\n".join(lines),
+        f"📅 Generated **{len(lines)}** trip plan item(s) in preview. Edit below if needed, then click **Apply to Trip Plan Table**.",
+    )

@@ -1,7 +1,13 @@
 import gradio as gr
 import pandas as pd
-from ai_service import preview_todos_from_trip
+from ai_service import preview_plan_from_trip, preview_todos_from_trip
 from config import PORT
+from plan_service import (
+    clear_plan,
+    confirm_add_preview_plan,
+    format_plan_summary,
+    plan_to_df,
+)
 from todo_service import (
     add_todo,
     clear_all_todos,
@@ -20,12 +26,13 @@ from trip_service import (
 
 with gr.Blocks(title="Travel Assistant") as demo:
     trip_segments_state = gr.State([])
+    plan_state = gr.State([])
     todos_state = gr.State([])
 
     gr.Markdown(
         "## Travel Assistant\n"
-        "Supports multi-segment trips with automatic date carry-over, "
-        "one-click generation of to-do previews, and confirmation before adding to the table."
+        "Plan multi-segment trips, generate customized day-by-day trip plans, "
+        "and manage travel to-dos with AI-assisted previews."
     )
 
     gr.Markdown("### 🗺️ Travel Information")
@@ -54,6 +61,27 @@ with gr.Blocks(title="Travel Assistant") as demo:
     segments_df = gr.Dataframe(
         value=segments_to_df([]),
         headers=["#", "Destination", "Dates", "Days"],
+        interactive=False,
+        wrap=True,
+    )
+
+    gr.Markdown("### 🗓️ Custom Trip Plan")
+    plan_summary = gr.Markdown(format_plan_summary([]))
+    gen_plan_btn = gr.Button("Generate Trip Plan Preview", variant="primary")
+    plan_status = gr.Markdown()
+    plan_preview = gr.Textbox(
+        label="Trip Plan Preview (Editable, Format: Day | Date | Destination | Time Slot | Activity & Notes)",
+        placeholder="Click 'Generate Trip Plan Preview' to generate a day-by-day trip plan here, then edit as needed before applying...",
+        lines=8,
+        interactive=True,
+    )
+    with gr.Row():
+        apply_plan_btn = gr.Button("Apply to Trip Plan Table", variant="primary", scale=2)
+        clear_plan_btn = gr.Button("Clear Trip Plan", variant="secondary", scale=1)
+
+    plan_df = gr.Dataframe(
+        value=plan_to_df([]),
+        headers=["Day", "Date", "Destination", "Time Slot", "Activity & Notes"],
         interactive=False,
         wrap=True,
     )
@@ -109,6 +137,22 @@ with gr.Blocks(title="Travel Assistant") as demo:
         clear_trip_segments,
         [trip_segments_state],
         [trip_segments_state, segments_df, segments_summary, seg_status],
+    )
+
+    gen_plan_btn.click(
+        preview_plan_from_trip,
+        [trip_segments_state, plan_preview],
+        [plan_preview, plan_status],
+    )
+    apply_plan_btn.click(
+        confirm_add_preview_plan,
+        [plan_preview, plan_state],
+        [plan_state, plan_df, plan_summary, plan_preview, plan_status],
+    )
+    clear_plan_btn.click(
+        clear_plan,
+        [plan_state],
+        [plan_state, plan_df, plan_summary, plan_status],
     )
 
     add_todo_btn.click(
