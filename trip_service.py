@@ -40,7 +40,7 @@ def segments_to_df(segments: list[dict]) -> pd.DataFrame:
     for idx, seg in enumerate(segments or [], start=1):
         s_date = seg.get("start_date") or "-"
         e_date = seg.get("end_date") or "-"
-        date_range = f"{s_date} → {e_date}" if (s_date != "-" or e_date != "-") else "-"
+        date_range = f"{s_date} → {e_date}"
         days_val = seg.get("days")
         days_str = f"{days_val}d" if isinstance(days_val, int) and days_val > 0 else "-"
         rows.append([
@@ -83,7 +83,7 @@ def add_trip_segment(destination, start_date, end_date, segments):
     s_dt = parse_date(start_date)
     e_dt = parse_date(end_date)
 
-    def keep_inputs(msg: str):
+    if not d or not s_dt or not e_dt:
         return (
             segments,
             segments_to_df(segments),
@@ -91,33 +91,30 @@ def add_trip_segment(destination, start_date, end_date, segments):
             destination,
             start_date,
             end_date,
-            msg,
+            "⚠️ Destination, Start Date, and End Date are all required.",
         )
 
-    if not d:
-        return keep_inputs("⚠️ Please enter a Destination.")
+    if e_dt <= s_dt:
+        return (
+            segments,
+            segments_to_df(segments),
+            format_segments_summary(segments),
+            destination,
+            start_date,
+            end_date,
+            "⚠️ End Date must be later than Start Date.",
+        )
 
-    if start_date and not s_dt:
-        return keep_inputs("⚠️ Invalid Start Date format. Please use YYYY-MM-DD.")
-
-    if end_date and not e_dt:
-        return keep_inputs("⚠️ Invalid End Date format. Please use YYYY-MM-DD.")
-
-    if s_dt and e_dt and e_dt <= s_dt:
-        return keep_inputs("⚠️ End Date must be later than Start Date.")
-
-    days = (e_dt - s_dt).days if (s_dt and e_dt) else None
+    days = (e_dt - s_dt).days
     new_seg = {
         "destination": d,
-        "start_date": s_dt.isoformat() if s_dt else "",
-        "end_date": e_dt.isoformat() if e_dt else "",
+        "start_date": s_dt.isoformat(),
+        "end_date": e_dt.isoformat(),
         "days": days,
     }
     segments.append(new_seg)
 
-    next_start_date = e_dt.isoformat() if e_dt else None
-    days_text = f" ({days}d)" if days else ""
-
+    next_start_date = e_dt.isoformat()
     return (
         segments,
         segments_to_df(segments),
@@ -125,7 +122,7 @@ def add_trip_segment(destination, start_date, end_date, segments):
         "",
         next_start_date,
         None,
-        f"✅ Added stop #{len(segments)}: {d}{days_text}.",
+        f"✅ Added stop #{len(segments)}: {d} ({days}d).",
     )
 
 

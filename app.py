@@ -29,15 +29,18 @@ with gr.Blocks(title="Travel Assistant") as demo:
     )
 
     gr.Markdown("### 🗺️ Travel Information")
-    dest_in = gr.Textbox(label="Destination", placeholder="e.g., Bangkok")
+    dest_in = gr.Textbox(
+        label="Destination *",
+        placeholder="e.g., Bangkok (Required)",
+    )
     with gr.Row():
         start_date_in = gr.DateTime(
-            label="Start Date",
+            label="Start Date *",
             include_time=False,
             type="string",
         )
         end_date_in = gr.DateTime(
-            label="End Date",
+            label="End Date *",
             include_time=False,
             type="string",
         )
