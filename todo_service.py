@@ -7,7 +7,7 @@ def format_progress_text(todos: list) -> str:
     total = len(todos)
     done = sum(1 for row in todos if len(row) > 0 and bool(row[0]))
     pct = int((done / total) * 100) if total > 0 else 0
-    return f"**Completion Progress**：{done} / {total}（{pct}%）"
+    return f"**Completion Progress**: {done} / {total} ({pct}%)"
 
 
 def add_todo(task, todos):
@@ -34,14 +34,22 @@ def clear_completed_todos(todos):
     before = len(todos or [])
     remaining = [row for row in (todos or []) if not (len(row) > 0 and bool(row[0]))]
     removed = before - len(remaining)
-    msg = f"🧹 已清理 {removed} 条已完成待办。" if removed else "ℹ️ 暂无已勾选的待办。"
-    return remaining, pd.DataFrame(remaining, columns=["完成", "待办"]), format_progress_text(remaining), msg
+    msg = (
+        f"🧹 Cleared {removed} completed to-do item(s)."
+        if removed
+        else "ℹ️ No completed to-do items to clear."
+    )
+    return remaining, pd.DataFrame(remaining, columns=["Completed", "To-Do"]), format_progress_text(remaining), msg
 
 
 def clear_all_todos(todos):
     count = len(todos or [])
-    empty_df = pd.DataFrame([], columns=["完成", "待办"])
-    msg = f"🗑️ 已清空全部 {count} 条待办，可开始规划新旅程。" if count else "ℹ️ 当前待办清单已为空。"
+    empty_df = pd.DataFrame([], columns=["Completed", "To-Do"])
+    msg = (
+        f"🗑️ Cleared all {count} to-do item(s). Ready to plan a new trip."
+        if count
+        else "ℹ️ To-do list is already empty."
+    )
     return [], empty_df, format_progress_text([]), msg
 
 
@@ -64,17 +72,17 @@ def confirm_add_preview_todos(preview_text, todos):
     if not raw_lines:
         return (
             todos,
-            pd.DataFrame(todos, columns=["完成", "待办"]),
+            pd.DataFrame(todos, columns=["Completed", "To-Do"]),
             format_progress_text(todos),
             preview_text or "",
-            "⚠️ 预览框中没有可追加的待办内容。",
+            "⚠️ No to-do items in the preview box to add.",
         )
 
     updated_todos, added_count = append_unique_todos(raw_lines, todos)
-    df = pd.DataFrame(updated_todos, columns=["完成", "待办"])
+    df = pd.DataFrame(updated_todos, columns=["Completed", "To-Do"])
     status = (
-        f"✅ 已确认追加 **{added_count}** 条待办到表格。"
+        f"✅ Added **{added_count}** to-do item(s) to the table."
         if added_count
-        else "ℹ️ 预览中的待办均已存在于当前表格中，未重复追加。"
+        else "ℹ️ All preview items already exist in the table; no duplicates were added."
     )
     return updated_todos, df, format_progress_text(updated_todos), "", status

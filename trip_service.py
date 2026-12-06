@@ -14,67 +14,118 @@ def parse_date(val):
     return None
 
 
+def calc_segment_days(start_str: str | None, end_str: str | None) -> int | None:
+    s_dt = parse_date(start_str)
+    e_dt = parse_date(end_str)
+    if s_dt and e_dt and e_dt > s_dt:
+        return (e_dt - s_dt).days
+    return None
+
+
+def calc_total_days(segments: list[dict]) -> int:
+    total = 0
+    for seg in segments or []:
+        days = seg.get("days")
+        if isinstance(days, int) and days > 0:
+            total += days
+        else:
+            d = calc_segment_days(seg.get("start_date"), seg.get("end_date"))
+            if d:
+                total += d
+    return total
+
+
 def segments_to_df(segments: list[dict]) -> pd.DataFrame:
     rows = []
     for idx, seg in enumerate(segments or [], start=1):
+        s_date = seg.get("start_date") or "-"
+        e_date = seg.get("end_date") or "-"
+        date_range = f"{s_date} → {e_date}" if (s_date != "-" or e_date != "-") else "-"
+        days_val = seg.get("days")
+        days_str = f"{days_val}d" if isinstance(days_val, int) and days_val > 0 else "-"
         rows.append([
-            seg.get("origin", ""),
+            f"Leg {idx}",
             seg.get("destination", ""),
-            seg.get("date") or "-",
+            date_range,
+            days_str,
         ])
     return pd.DataFrame(
         rows,
-        columns=["Origin", "Destination", "Date"],
+        columns=["#", "Destination", "Dates", "Days"],
     )
 
 
 def format_segments_summary(segments: list[dict]) -> str:
     if not segments:
-        return "No trip segments added yet. Please enter the origin, destination, and travel dates above, then click “Add Trip Segment”."
+        return (
+            "No trip segments added yet. Enter Destination, Start Date, and End Date above, "
+            "then click **Add Trip**."
+        )
 
     route_parts = []
     for seg in segments:
-        o = seg.get("origin") or "未填"
-        d = seg.get("destination") or "未填"
-        route_parts.append(f"{o}→{d}")
+        d = seg.get("destination") or "Unspecified"
+        days = seg.get("days")
+        if isinstance(days, int) and days > 0:
+            route_parts.append(f"{d} ({days}d)")
+        else:
+            route_parts.append(d)
 
-    route_str = " ｜ ".join(route_parts)
+    route_str = " → ".join(route_parts)
+    total_days = calc_total_days(segments)
+    days_info = f" · Total **{total_days}** days" if total_days > 0 else ""
+    return f"🗺️ **{len(segments)}** trip segment(s){days_info}: **{route_str}**"
 
-    return f"🗺️ 共 **{len(segments)}** 段行程：**{route_str}**"
 
-
-def add_trip_segment(origin, destination, date, segments):
+def add_trip_segment(destination, start_date, end_date, segments):
     segments = [dict(s) for s in (segments or [])]
-    o = (origin or "").strip()
     d = (destination or "").strip()
-    dt = parse_date(date)
+    s_dt = parse_date(start_date)
+    e_dt = parse_date(end_date)
 
-    if not o and not d:
+    def keep_inputs(msg: str):
         return (
             segments,
             segments_to_df(segments),
             format_segments_summary(segments),
-            origin,
             destination,
-            None,
-            "⚠️ 请至少填写出发地或目的地。",
+            start_date,
+            end_date,
+            msg,
         )
 
+    if not d:
+        return keep_inputs("⚠️ Please enter a Destination.")
+
+    if start_date and not s_dt:
+        return keep_inputs("⚠️ Invalid Start Date format. Please use YYYY-MM-DD.")
+
+    if end_date and not e_dt:
+        return keep_inputs("⚠️ Invalid End Date format. Please use YYYY-MM-DD.")
+
+    if s_dt and e_dt and e_dt <= s_dt:
+        return keep_inputs("⚠️ End Date must be later than Start Date.")
+
+    days = (e_dt - s_dt).days if (s_dt and e_dt) else None
     new_seg = {
-        "origin": o or "未填出发地",
-        "destination": d or "未填目的地",
-        "date": dt.isoformat() if dt else "",
+        "destination": d,
+        "start_date": s_dt.isoformat() if s_dt else "",
+        "end_date": e_dt.isoformat() if e_dt else "",
+        "days": days,
     }
     segments.append(new_seg)
+
+    next_start_date = e_dt.isoformat() if e_dt else None
+    days_text = f" ({days}d)" if days else ""
 
     return (
         segments,
         segments_to_df(segments),
         format_segments_summary(segments),
-        destination,
         "",
+        next_start_date,
         None,
-        f"✅ 已加入第 {len(segments)} 段行程：{new_seg['origin']} → {new_seg['destination']}。",
+        f"✅ Added stop #{len(segments)}: {d}{days_text}.",
     )
 
 
@@ -85,7 +136,7 @@ def delete_trip_segment(segments):
             segments,
             segments_to_df(segments),
             format_segments_summary(segments),
-            "ℹ️ 当前没有可删除的行程段。",
+            "ℹ️ No trip segments to delete.",
         )
 
     removed = segments.pop()
@@ -93,11 +144,11 @@ def delete_trip_segment(segments):
         segments,
         segments_to_df(segments),
         format_segments_summary(segments),
-        f"🗑️ 已删除第 {len(segments)} 段行程（{removed['origin']} → {removed['destination']}）。",
+        f"🗑️ Removed stop ({removed['destination']}). {len(segments)} segment(s) remaining.",
     )
 
 
 def clear_trip_segments(segments):
     count = len(segments or [])
-    msg = f"🧹 已清空全部 {count} 段行程。" if count else "ℹ️ 当前行程段已为空。"
+    msg = f"🧹 Cleared all {count} trip segment(s)." if count else "ℹ️ Trip segments list is already empty."
     return [], segments_to_df([]), format_segments_summary([]), msg

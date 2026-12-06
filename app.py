@@ -22,15 +22,22 @@ with gr.Blocks(title="Travel Assistant") as demo:
     trip_segments_state = gr.State([])
     todos_state = gr.State([])
 
-    gr.Markdown("## Travel Assistant\nSupports multi-segment trips with automatic connection of departure and start dates, one-click generation of to-do previews, and confirmation before adding to the table.")
+    gr.Markdown(
+        "## Travel Assistant\n"
+        "Supports multi-segment trips with automatic date carry-over, "
+        "one-click generation of to-do previews, and confirmation before adding to the table."
+    )
 
     gr.Markdown("### 🗺️ Travel Information")
+    dest_in = gr.Textbox(label="Destination", placeholder="e.g., Bangkok")
     with gr.Row():
-        origin_in = gr.Textbox(label="Origin", placeholder="e.g., Shenzhen")
-        dest_in = gr.Textbox(label="Destination", placeholder="e.g., Bangkok")
-    with gr.Row():
-        date_in = gr.DateTime(
-            label="Date",
+        start_date_in = gr.DateTime(
+            label="Start Date",
+            include_time=False,
+            type="string",
+        )
+        end_date_in = gr.DateTime(
+            label="End Date",
             include_time=False,
             type="string",
         )
@@ -38,23 +45,24 @@ with gr.Blocks(title="Travel Assistant") as demo:
         add_seg_btn = gr.Button("Add Trip", variant="primary")
         del_seg_btn = gr.Button("Delete Last Trip", variant="secondary")
         clear_seg_btn = gr.Button("Clear Trip", variant="secondary")
+
     seg_status = gr.Markdown()
     segments_summary = gr.Markdown(format_segments_summary([]))
     segments_df = gr.Dataframe(
         value=segments_to_df([]),
-        headers=["Origin", "Destination", "Date"],
-        interactive=True,
-        wrap=True
+        headers=["#", "Destination", "Dates", "Days"],
+        interactive=False,
+        wrap=True,
     )
-        
+
     with gr.Row():
         with gr.Column():
             gr.Markdown("### ✅ Travel To-Do Items")
             progress_md = gr.Markdown(format_progress_text([]))
-                
+
             todo_in = gr.Textbox(label="Add To-Do", placeholder="e.g., Confirm visa and hotel booking")
             add_todo_btn = gr.Button("Add", variant="secondary")
-            
+
             todo_df = gr.Dataframe(
                 value=pd.DataFrame([], columns=["Completed", "To-Do"]),
                 headers=["Completed", "To-Do"],
@@ -62,7 +70,7 @@ with gr.Blocks(title="Travel Assistant") as demo:
                 interactive=True,
                 wrap=True,
             )
-            
+
             auto_todo_btn = gr.Button("Generate To-Do Preview", variant="primary")
             todo_status = gr.Markdown()
             todo_preview = gr.Textbox(
@@ -76,17 +84,16 @@ with gr.Blocks(title="Travel Assistant") as demo:
                 clear_done_btn = gr.Button("Clear Completed", variant="secondary", scale=1)
                 clear_all_btn = gr.Button("Clear All To-Do Items", variant="secondary", scale=1)
 
-
     add_seg_btn.click(
         add_trip_segment,
-        [origin_in, dest_in, date_in, trip_segments_state],
+        [dest_in, start_date_in, end_date_in, trip_segments_state],
         [
             trip_segments_state,
             segments_df,
             segments_summary,
-            origin_in,
             dest_in,
-            date_in,
+            start_date_in,
+            end_date_in,
             seg_status,
         ],
     )
@@ -141,5 +148,5 @@ if __name__ == "__main__":
     demo.launch(
         server_name="0.0.0.0",
         server_port=PORT,
-        theme=gr.themes.Default(primary_hue="teal", secondary_hue="teal"), # type: ignore
+        theme=gr.themes.Default(primary_hue="teal", secondary_hue="teal"),  # type: ignore
     )
