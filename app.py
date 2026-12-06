@@ -35,100 +35,108 @@ with gr.Blocks(title="Travel Assistant") as demo:
     plan_state = gr.State([])
     todos_state = gr.State([])
 
-    gr.Markdown(
-        "## Travel Assistant\n"
-        "Plan multi-segment trips, generate customized day-by-day trip plans, "
-        "and manage travel to-dos with AI-assisted previews."
-    )
+    gr.Markdown("## Travel Assistant")
+    gr.Markdown("Build multi-segment trips, generate daily trip plans, and track travel to-dos.")
 
-    gr.Markdown("### 🗺️ Travel Information")
-    dest_in = gr.Textbox(
-        label="Destination *",
-        placeholder="e.g., Bangkok (Required)",
-    )
-    with gr.Row():
-        start_date_in = gr.DateTime(
-            label="Start Date *",
-            include_time=False,
-            type="string",
-        )
-        end_date_in = gr.DateTime(
-            label="End Date *",
-            include_time=False,
-            type="string",
-        )
-    with gr.Row():
-        add_seg_btn = gr.Button("Add Trip", variant="primary")
-        del_seg_btn = gr.Button("Delete Last Trip", variant="secondary")
-        clear_seg_btn = gr.Button("Clear Trip", variant="secondary")
+    with gr.Row(equal_height=False):
+        with gr.Column(scale=1):
+            gr.Markdown("### 🗺️ Travel Information")
+            dest_in = gr.Textbox(
+                label="Destination *",
+                placeholder="e.g., Bangkok",
+            )
+            with gr.Row():
+                start_date_in = gr.DateTime(
+                    label="Start Date *",
+                    include_time=False,
+                    type="string",
+                )
+                end_date_in = gr.DateTime(
+                    label="End Date *",
+                    include_time=False,
+                    type="string",
+                )
+            with gr.Row():
+                add_seg_btn = gr.Button("Add Trip", variant="primary")
+                del_seg_btn = gr.Button("Delete Last", variant="secondary")
+                clear_seg_btn = gr.Button("Clear", variant="secondary")
 
-    seg_status = gr.Markdown()
-    segments_summary = gr.Markdown(format_segments_summary([]))
-    segments_df = gr.Dataframe(
-        value=segments_to_df([]),
-        headers=["#", "Destination", "Dates", "Days"],
-        interactive=False,
-        wrap=True,
-    )
-
-    gr.Markdown("### 🗓️ Custom Trip Plan")
-    plan_summary = gr.Markdown(format_plan_summary([]))
-    granularity_in = gr.Radio(
-        label="Plan Detail Level",
-        choices=[
-            ("Detailed (3 slots: Morning / Afternoon / Evening)", GRANULARITY_DETAILED),
-            ("Balanced (2 slots: Daytime / Night)", GRANULARITY_BALANCED),
-            ("Overview (1 slot: All Day)", GRANULARITY_OVERVIEW),
-        ],
-        value=GRANULARITY_DETAILED,
-    )
-    gen_plan_btn = gr.Button("Generate Trip Plan Preview", variant="primary")
-    plan_status = gr.Markdown()
-    plan_preview = gr.Textbox(
-        label="Trip Plan Preview (Editable, Format: Day | Date | Destination | Time Slot | Activity & Notes)",
-        placeholder="Click 'Generate Trip Plan Preview' to generate a day-by-day trip plan here, then edit as needed before applying...",
-        lines=8,
-        interactive=True,
-    )
-    with gr.Row():
-        apply_plan_btn = gr.Button("Apply to Trip Plan Table", variant="primary", scale=2)
-        clear_plan_btn = gr.Button("Clear Trip Plan", variant="secondary", scale=1)
-
-    plan_df = gr.Dataframe(
-        value=plan_to_df([]),
-        headers=["Day", "Date", "Destination", "Time Slot", "Activity & Notes"],
-        interactive=False,
-        wrap=True,
-    )
-
-    with gr.Row():
-        with gr.Column():
-            gr.Markdown("### ✅ Travel To-Do Items")
-            progress_md = gr.Markdown(format_progress_text([]))
-
-            todo_in = gr.Textbox(label="Add To-Do", placeholder="e.g., Confirm visa and hotel booking")
-            add_todo_btn = gr.Button("Add", variant="secondary")
-
-            todo_df = gr.Dataframe(
-                value=pd.DataFrame([], columns=["Completed", "To-Do"]),
-                headers=["Completed", "To-Do"],
-                datatype=["bool", "str"],
-                interactive=True,
+            seg_status = gr.Markdown()
+            segments_summary = gr.Markdown(format_segments_summary([]))
+            segments_df = gr.Dataframe(
+                value=segments_to_df([]),
+                headers=["#", "Destination", "Dates", "Days"],
+                interactive=False,
                 wrap=True,
             )
 
-            auto_todo_btn = gr.Button("Generate To-Do Preview", variant="primary")
-            todo_status = gr.Markdown()
-            todo_preview = gr.Textbox(
-                label="To-Do Preview (Editable, One Item Per Line)",
-                placeholder="Click the 'Generate To-Do Preview' button above to generate to-dos here, which can then be edited or deleted as needed...",
-                lines=5,
+        with gr.Column(scale=2):
+            gr.Markdown("### 🗓️ Custom Trip Plan")
+            with gr.Row():
+                granularity_in = gr.Radio(
+                    label="Detail Level",
+                    choices=[
+                        ("3 Slots · Detailed", GRANULARITY_DETAILED),
+                        ("2 Slots · Balanced", GRANULARITY_BALANCED),
+                        ("1 Slot · Overview", GRANULARITY_OVERVIEW),
+                    ],
+                    value=GRANULARITY_DETAILED,
+                    scale=3,
+                )
+                gen_plan_btn = gr.Button("Generate Preview", variant="primary", scale=1)
+
+            plan_status = gr.Markdown()
+            plan_preview = gr.Textbox(
+                label="Editable Preview (Day | Date | Destination | Time Slot | Activity & Notes)",
+                placeholder="Generate a preview first, edit lines if needed, then apply to the table below.",
+                lines=4,
                 interactive=True,
             )
             with gr.Row():
-                confirm_todo_btn = gr.Button("Confirm Add to Table", variant="primary", scale=2)
-                clear_done_btn = gr.Button("Clear Completed", variant="secondary", scale=1)
-                clear_all_btn = gr.Button("Clear All To-Do Items", variant="secondary", scale=1)
+                apply_plan_btn = gr.Button("Apply to Table", variant="primary", scale=2)
+                clear_plan_btn = gr.Button("Clear Plan", variant="secondary", scale=1)
+
+            plan_summary = gr.Markdown(format_plan_summary([]))
+            plan_df = gr.Dataframe(
+                value=plan_to_df([]),
+                headers=["Day", "Date", "Destination", "Time Slot", "Activity & Notes"],
+                interactive=False,
+                wrap=True,
+            )
+
+    gr.Markdown("---")
+
+    gr.Markdown("### ✅ Travel To-Do Items")
+    progress_md = gr.Markdown(format_progress_text([]))
+
+    with gr.Row():
+        todo_in = gr.Textbox(
+            label="New To-Do",
+            placeholder="e.g., Book airport transfer or hotel",
+            scale=4,
+        )
+        add_todo_btn = gr.Button("Add", variant="secondary", scale=1)
+
+    todo_df = gr.Dataframe(
+        value=pd.DataFrame([], columns=["Completed", "To-Do"]),
+        headers=["Completed", "To-Do"],
+        datatype=["bool", "str"],
+        interactive=True,
+        wrap=True,
+    )
+
+    auto_todo_btn = gr.Button("Generate To-Do Preview", variant="primary")
+    todo_status = gr.Markdown()
+    todo_preview = gr.Textbox(
+        label="Editable To-Do Preview (One Item Per Line)",
+        placeholder="Click 'Generate To-Do Preview' to draft missing tasks, edit freely, then confirm.",
+        lines=4,
+        interactive=True,
+    )
+    with gr.Row():
+        confirm_todo_btn = gr.Button("Confirm Add to Table", variant="primary", scale=2)
+        clear_done_btn = gr.Button("Clear Completed", variant="secondary", scale=1)
+        clear_all_btn = gr.Button("Clear All", variant="secondary", scale=1)
 
     add_seg_btn.click(
         add_trip_segment,
