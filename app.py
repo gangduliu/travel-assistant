@@ -15,7 +15,6 @@ from plan_service import (
     plan_to_df,
 )
 from todo_service import (
-    add_todo,
     clear_all_todos,
     clear_completed_todos,
     confirm_add_preview_todos,
@@ -102,16 +101,20 @@ with gr.Blocks(title="Travel Assistant") as demo:
     gr.Markdown("---")
 
     gr.Markdown("### ✅ Travel To-Do Items")
-    progress_md = gr.Markdown(format_progress_text([]))
-
+    auto_todo_btn = gr.Button("Generate To-Do Preview", variant="primary")
+    todo_status = gr.Markdown()
+    todo_preview = gr.Textbox(
+        label="Editable Preview (One To-Do Item Per Line)",
+        placeholder="Click 'Generate To-Do Preview' to draft missing tasks from your trip and plan, edit freely, then apply to the table below.",
+        lines=4,
+        interactive=True,
+    )
     with gr.Row():
-        todo_in = gr.Textbox(
-            label="New To-Do",
-            placeholder="e.g., Book airport transfer or hotel",
-            scale=4,
-        )
-        add_todo_btn = gr.Button("Add", variant="secondary", scale=1)
+        confirm_todo_btn = gr.Button("Apply to Table", variant="primary", scale=2)
+        clear_done_btn = gr.Button("Clear Completed", variant="secondary", scale=1)
+        clear_all_btn = gr.Button("Clear All", variant="secondary", scale=1)
 
+    progress_md = gr.Markdown(format_progress_text([]))
     todo_df = gr.Dataframe(
         value=pd.DataFrame([], columns=["Completed", "To-Do"]),
         headers=["Completed", "To-Do"],
@@ -119,19 +122,6 @@ with gr.Blocks(title="Travel Assistant") as demo:
         interactive=True,
         wrap=True,
     )
-
-    auto_todo_btn = gr.Button("Generate To-Do Preview", variant="primary")
-    todo_status = gr.Markdown()
-    todo_preview = gr.Textbox(
-        label="Editable To-Do Preview (One Item Per Line)",
-        placeholder="Click 'Generate To-Do Preview' to draft missing tasks, edit freely, then confirm.",
-        lines=4,
-        interactive=True,
-    )
-    with gr.Row():
-        confirm_todo_btn = gr.Button("Confirm Add to Table", variant="primary", scale=2)
-        clear_done_btn = gr.Button("Clear Completed", variant="secondary", scale=1)
-        clear_all_btn = gr.Button("Clear All", variant="secondary", scale=1)
 
     def _handle_add_seg(dest, start_d, end_d, segs):
         new_segs, _, summary, d_out, s_out, e_out, status = add_trip_segment(
@@ -187,16 +177,6 @@ with gr.Blocks(title="Travel Assistant") as demo:
         [plan_state, plan_df, plan_summary, plan_status],
     )
 
-    add_todo_btn.click(
-        add_todo,
-        [todo_in, todos_state],
-        [todos_state, todo_df, todo_in, progress_md],
-    )
-    todo_in.submit(
-        add_todo,
-        [todo_in, todos_state],
-        [todos_state, todo_df, todo_in, progress_md],
-    )
     todo_df.change(
         sync_todos_from_df,
         [todo_df, todos_state],
@@ -204,7 +184,7 @@ with gr.Blocks(title="Travel Assistant") as demo:
     )
     auto_todo_btn.click(
         preview_todos_from_trip,
-        [trip_segments_state, todos_state, todo_preview],
+        [trip_segments_state, todos_state, todo_preview, plan_state],
         [todo_preview, todo_status],
     )
     confirm_todo_btn.click(
