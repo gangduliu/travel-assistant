@@ -7,6 +7,25 @@ GRANULARITY_BALANCED = "balanced"  # 2 slots: Daytime / Night
 GRANULARITY_OVERVIEW = "overview"  # 1 slot: All Day
 
 
+def has_chinese_destination(segments: list[dict] | None, plan_items=None) -> bool:
+    for seg in segments or []:
+        dest = str(seg.get("destination") or "")
+        if re.search(r"[\u4e00-\u9fff]", dest):
+            return True
+
+    for row in plan_items or []:
+        if isinstance(row, dict):
+            dest = str(row.get("destination") or "")
+        elif isinstance(row, (list, tuple)) and len(row) >= 3:
+            dest = str(row[2] or "")
+        else:
+            dest = ""
+        if re.search(r"[\u4e00-\u9fff]", dest):
+            return True
+
+    return False
+
+
 def extract_todo_list(raw_text: str) -> list[str]:
     text = (raw_text or "").strip()
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.IGNORECASE).strip()
@@ -27,22 +46,51 @@ def extract_todo_list(raw_text: str) -> list[str]:
     return lines
 
 
-def preview_todos_from_trip(segments, todos, current_preview):
+def _summarize_plan_for_todos(plan_items) -> list[str]:
+    summary = []
+    for row in (plan_items or []):
+        if isinstance(row, dict):
+            day = str(row.get("day") or "").strip()
+            date = str(row.get("date") or "").strip()
+            dest = str(row.get("destination") or "").strip()
+            slot = str(row.get("time_slot") or "").strip()
+            act = str(row.get("activity") or "").strip()
+            if act:
+                summary.append(f"{day} ({date}) [{dest} - {slot}]: {act}")
+        elif isinstance(row, (list, tuple)) and len(row) >= 5:
+            day, date, dest, slot, act = [str(x).strip() for x in row[:5]]
+            if act:
+                summary.append(f"{day} ({date}) [{dest} - {slot}]: {act}")
+    return summary
+
+
+def preview_todos_from_trip(segments, todos, current_preview, plan_items=None):
     todos = list(todos or [])
     segs = segments or []
+    plan_summary = _summarize_plan_for_todos(plan_items)
     has_segments = len(segs) > 0
     has_todos = len(todos) > 0
+    has_plan = len(plan_summary) > 0
 
-    if not has_segments and not has_todos:
+    if not has_segments and not has_todos and not has_plan:
         return (
             current_preview or "",
-            "⚠️ Please add at least one trip segment (or add a few to-dos first) before generating a preview.",
+            "⚠️ Please add at least one trip segment or trip plan item before generating a to-do preview.",
         )
+
+    use_chinese = has_chinese_destination(segs, plan_items)
+    lang_rule = (
+        "All strings inside the JSON `todos` array MUST be written in Simplified Chinese."
+        if use_chinese
+        else "All strings inside the JSON `todos` array MUST be written in English."
+    )
 
     system_prompt = (
         "You are a focused Travel To-Do Planning Assistant. "
-        "Based on the user's multi-segment trip details (destinations, start/end dates, and days) "
-        "and existing to-do items, suggest practical pre-trip or on-trip action items that are missing. "
+        "Based on the user's trip segments, generated day-by-day trip plan (attractions, dining, transit, notes), "
+        "and existing to-do items, identify practical pre-trip or on-trip action items that are missing—such as "
+        "attraction tickets/reservations, time-slot bookings, airport/city transit passes, or weather/gear prep. "
+        f"{lang_rule} "
         'Output valid JSON only in the exact format: {"todos": ["Task 1", "Task 2"]}. '
         "Keep each item concise, specific, and actionable, without numbering prefixes."
     )
@@ -50,9 +98,10 @@ def preview_todos_from_trip(segments, todos, current_preview):
     existing_tasks = [t[1] for t in todos if len(t) > 1]
     user_prompt = (
         f"Trip segments: {segs}\n"
+        f"Generated trip plan items: {plan_summary}\n"
         f"Existing to-dos: {existing_tasks}\n"
-        "Generate 4 to 6 high-value supplementary to-do items based on the route, dates/duration, "
-        "and existing checklist without duplicating existing items."
+        "Generate 4 to 6 high-value supplementary to-do items grounded in the trip plan "
+        "and route without duplicating existing to-dos."
     )
 
     try:
@@ -70,8 +119,8 @@ def preview_todos_from_trip(segments, todos, current_preview):
     except Exception as e:
         return current_preview or "", f"⚠️ Failed to generate to-do preview: {e}"
 
-    existing_set = {str(row[1]).strip() for row in todos if len(row) > 1}
-    filtered = [task for task in new_tasks if task not in existing_set]
+    existing_set = {str(row[1]).strip().lower() for row in todos if len(row) > 1}
+    filtered = [task for task in new_tasks if task.strip().lower() not in existing_set]
 
     if not filtered:
         return current_preview or "", "ℹ️ Your current to-do list already covers these well; no new unique items generated."
@@ -79,7 +128,7 @@ def preview_todos_from_trip(segments, todos, current_preview):
     preview_text = "\n".join(filtered)
     return (
         preview_text,
-        f"📝 Generated **{len(filtered)}** to-do item(s) in preview. Edit or trim below, then click **Confirm Add to Table**.",
+        f"📝 Generated **{len(filtered)}** to-do item(s) based on your trip and plan. Edit below, then click **Confirm Add to Table**.",
     )
 
 
@@ -95,14 +144,6 @@ def extract_plan_items(raw_text: str) -> list[dict]:
     except Exception:
         pass
     return []
-
-
-def has_chinese_destination(segments: list[dict]) -> bool:
-    for seg in segments or []:
-        dest = str(seg.get("destination") or "")
-        if re.search(r"[\u4e00-\u9fff]", dest):
-            return True
-    return False
 
 
 def get_granularity_config(granularity: str | None, use_chinese: bool) -> tuple[str, list[str], str]:
