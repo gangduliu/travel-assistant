@@ -105,6 +105,19 @@ def add_trip_segment(destination, start_date, end_date, segments):
             "⚠️ End Date must be later than Start Date.",
         )
 
+    if segments:
+        prev_end = parse_date(segments[-1].get("end_date"))
+        if prev_end and s_dt != prev_end:
+            return (
+                segments,
+                segments_to_df(segments),
+                format_segments_summary(segments),
+                destination,
+                start_date,
+                end_date,
+                f"⚠️ Start Date must match the previous segment's End Date ({prev_end.isoformat()}).",
+            )
+
     days = (e_dt - s_dt).days
     new_seg = {
         "destination": d,
