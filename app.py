@@ -129,11 +129,28 @@ with gr.Blocks(title="Travel Assistant") as demo:
 
     def _handle_del_seg(segs):
         new_segs, _, summary, status = delete_trip_segment(segs)
-        return new_segs, format_segments_list(new_segs), summary, status
+        next_start_date = new_segs[-1].get("end_date") if new_segs else None
+        return (
+            new_segs,
+            format_segments_list(new_segs),
+            summary,
+            "",
+            next_start_date,
+            None,
+            status,
+        )
 
     def _handle_clear_seg(segs):
         new_segs, _, summary, status = clear_trip_segments(segs)
-        return new_segs, format_segments_list(new_segs), summary, status
+        return (
+            new_segs,
+            format_segments_list(new_segs),
+            summary,
+            "",
+            None,
+            None,
+            status,
+        )
 
     add_seg_btn.click(
         _handle_add_seg,
@@ -151,12 +168,28 @@ with gr.Blocks(title="Travel Assistant") as demo:
     del_seg_btn.click(
         _handle_del_seg,
         [trip_segments_state],
-        [trip_segments_state, segments_list_md, segments_summary, seg_status],
+        [
+            trip_segments_state,
+            segments_list_md,
+            segments_summary,
+            dest_in,
+            start_date_in,
+            end_date_in,
+            seg_status,
+        ],
     )
     clear_seg_btn.click(
         _handle_clear_seg,
         [trip_segments_state],
-        [trip_segments_state, segments_list_md, segments_summary, seg_status],
+        [
+            trip_segments_state,
+            segments_list_md,
+            segments_summary,
+            dest_in,
+            start_date_in,
+            end_date_in,
+            seg_status,
+        ],
     )
 
     gen_plan_btn.click(
