@@ -66,18 +66,16 @@ with gr.Blocks(title="Travel Assistant") as demo:
 
         with gr.Column(scale=2):
             gr.Markdown("### 🗓️ Custom Trip Plan")
-            with gr.Row():
-                granularity_in = gr.Radio(
-                    label="Detail Level",
-                    choices=[
-                        ("3 Slots · Detailed", GRANULARITY_DETAILED),
-                        ("2 Slots · Balanced", GRANULARITY_BALANCED),
-                        ("1 Slot · Overview", GRANULARITY_OVERVIEW),
-                    ],
-                    value=GRANULARITY_DETAILED,
-                    scale=3,
-                )
-                gen_plan_btn = gr.Button("Generate Preview", variant="primary", scale=1)
+            granularity_in = gr.Radio(
+                label="Detail Level",
+                choices=[
+                    ("3 Slots · Detailed", GRANULARITY_DETAILED),
+                    ("2 Slots · Balanced", GRANULARITY_BALANCED),
+                    ("1 Slot · Overview", GRANULARITY_OVERVIEW),
+                ],
+                value=GRANULARITY_DETAILED,
+            )
+            gen_plan_btn = gr.Button("Generate Plan Preview", variant="primary")
 
             plan_status = gr.Markdown()
             plan_preview = gr.Textbox(
