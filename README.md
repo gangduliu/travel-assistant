@@ -3,16 +3,26 @@
 * **Demo**: [https://travel-assistant-gigp.onrender.com/](https://travel-assistant-gigp.onrender.com/)
 * **Introducation**: [Travel Assistant](https://buymeacoffee.com/qingning618/travel-to-do-assistant)
 
-A lightweight Gradio web app for planning multi-segment trips and managing travel to-dos with AI-assisted suggestions. Built with a clean teal theme, standard Gradio components, and a modular Python structure ready for local use or free cloud hosting on Render.
+A single-page Gradio web application for multi-segment trip planning, AI-assisted day-by-day trip plan generation, and travel to-do list management.
 
 ---
 
 ## Features
 
-- **Multi-Segment Itinerary Entry**: Add consecutive trip legs with automatic carry-over of the previous segment's destination as the next origin and the previous end date as the next start date. Enforces `end_date > start_date`, calculates segment and total days, and supports deleting specific segments or clearing all segments.
-- **To-Do Checklist & Progress Tracking**: Add tasks manually, edit or check off items directly in the table, track live completion progress, clear completed tasks, or clear all to-dos to start planning a new trip.
-- **Preview Before Appending**: Generates supplementary to-dos from your trip segments and current checklist into an editable preview box so you can review, edit, or trim items before confirming deduplicated additions into the table.
-- **Teal Theme & Render Ready**: Uses `gr.themes.Default(primary_hue="teal", secondary_hue="teal")` with default Gradio styling, binds to `0.0.0.0` and `PORT`, and works with OpenAI-compatible endpoints (such as Groq, OpenRouter, or Ollama).
+- **Multi-Segment Trip Builder (`Travel Information`)**:
+  - Add, delete the last segment, or clear all segments with required destination and start/end dates.
+  - Enforces chronological date order (`End Date` later than `Start Date`) and requires subsequent segments' `Start Date` to match the previous segment's `End Date`.
+  - Displays a compact text list of trip segments alongside a summary in the left column.
+- **Customizable Day-by-Day Trip Plan (`Custom Trip Plan`)**:
+  - Supports three detail levels:
+    - **Detailed**: 3 slots per day (`Morning` / `Afternoon` / `Evening` or `上午` / `下午` / `晚上`).
+    - **Balanced**: 2 slots per day (`Daytime` / `Night` or `白天` / `夜晚`).
+    - **Overview**: 1 slot per day (`All Day` or `全天`).
+  - Automatically adapts generated descriptions, time slots, and to-do items to Simplified Chinese when Chinese characters are detected in destinations, or English otherwise.
+  - Uses an **Editable Preview -> Apply to Table** workflow before rendering a full-width schedule table (`Day | Date | Destination | Time Slot | Activity & Notes`).
+- **Context-Aware Travel To-Do Items (`Travel To-Do Items`)**:
+  - Generates supplementary pre-trip and on-trip to-dos based on trip segments, generated trip plan items, and existing to-dos while avoiding duplicates.
+  - Supports editing preview lines before applying to the interactive to-do table, toggling completion checkboxes, and clearing completed or all items.
 
 ---
 
@@ -20,13 +30,12 @@ A lightweight Gradio web app for planning multi-segment trips and managing trave
 
 ```text
 .
-├── app.py           # Gradio layout, state wiring, and server entrypoint
-├── config.py        # Environment variables, PORT, and OpenAI client setup
-├── trip_service.py  # Date parsing, validation, day calculation, and segment chaining
-├── todo_service.py  # Checklist state, progress calculation, deduplication, and preview append
-├── ai_service.py    # Prompt building, LLM calls, and structured response parsing
-├── requirements.txt # Python dependencies
-└── .gitignore       # Ignored cache, virtual environments, and local data files
+├── app.py           # Single-page Gradio UI and event bindings
+├── config.py        # Model configuration, API client setup, and server port
+├── trip_service.py  # Trip segment validation, state updates, summary, and compact list formatting
+├── plan_service.py  # Trip plan preview parsing, table formatting, summary, and clearing
+├── todo_service.py  # To-do preview parsing, completion sync, progress summary, and cleanup
+└── ai_service.py    # LLM prompts, granularity & language rules, and trip/to-do preview generation
 ```
 
 ---
